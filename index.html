@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#090d16">
+<title>منظومة إدارة مجفف الجبس — V6</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --card: #161f33;
+    --card-border: #26334d;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #38bdf8;
+    --accent: #facc15;
+    --flame: #fb923c;
+    --safe: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --input-bg: #0b1120;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+  body {
+    margin: 0;
+    padding: 10px;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 64px;
+  }
+  header {
+    background: linear-gradient(135deg, #111c33 0%, #0d1424 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  header h1 {
+    font-size: 1.05rem;
+    margin: 0;
+    color: var(--primary);
+  }
+  header small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.7rem;
+    margin-top: 2px;
+  }
+  .live-clock-box {
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 6px 10px;
+    text-align: center;
+    min-width: 88px;
+  }
+  .live-clock-box span {
+    display: block;
+    font-size: 0.62rem;
+    color: var(--muted);
+  }
+  .live-clock-box strong {
+    font-size: 0.92rem;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+    position: sticky;
+    top: 6px;
+    z-index: 30;
+    background: rgba(9, 13, 22, 0.94);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+  }
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 9px 6px;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .nav-btn.active {
+    background: var(--primary);
+    color: #090d16;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .card h2 {
+    font-size: 0.9rem;
+    margin: 0 0 10px;
+    color: var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card h2 small {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: normal;
+  }
+
+  .dryer-map {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .dryer-map-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .zones-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  @media (max-width: 520px) {
+    .zones-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+  .z-block {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 7px 5px;
+    text-align: center;
+  }
+  .z-block.safe { border-bottom: 3px solid var(--safe); }
+  .z-block.warn { border-bottom: 3px solid var(--warn); }
+  .z-block.danger { border-bottom: 3px solid var(--danger); }
+  .z-block .zb-name { font-size: 0.74rem; font-weight: 800; }
+  .z-block .zb-len { font-size: 0.65rem; color: var(--muted); }
+  .z-block .zb-temp { font-size: 1.15rem; font-weight: 900; margin: 3px 0 1px; }
+  .z-block .zb-flame { font-size: 0.68rem; color: var(--flame); font-weight: 700; }
+  .z-block .zb-dur { font-size: 0.65rem; color: var(--accent); margin-top: 2px; font-weight: 700; }
+
+  .active-events-banner {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--card-border);
+    font-size: 0.74rem;
+    color: #cbd5e1;
+  }
+  .ev-chip {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #e0f2fe;
+    padding: 3px 8px;
+    border-radius: 7px;
+    margin: 2px 0 2px 4px;
+    font-size: 0.7rem;
+  }
+  .ev-chip.water-chip {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fef3c7;
+  }
+
+  .type-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .type-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--muted);
+    padding: 8px 6px;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .type-btn.active-std { background: rgba(56, 189, 248, 0.16); border-color: var(--primary); color: var(--primary); }
+  .type-btn.active-mr { background: rgba(16, 185, 129, 0.16); border-color: var(--safe); color: var(--safe); }
+  .type-btn.active-fr { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: #fca5a5); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .kpi {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .kpi span { display: block; font-size: 0.66rem; color: var(--muted); }
+  .kpi strong { font-size: 0.86rem; color: var(--text); }
+
+  .input-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(38, 51, 77, 0.7);
+  }
+  .input-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .input-row label { font-size: 0.82rem; }
+  .input-row label small { display: block; font-size: 0.69rem; color: var(--muted); }
+
+  .num-wrap { display: flex; align-items: center; gap: 5px; }
+  .step-btn {
+    width: 31px;
+    height: 31px;
+    border-radius: 7px;
+    border: 1px solid var(--card-border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  input[type="number"], input[type="time"], input[type="text"], select, textarea {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    color: var(--text);
+    font-weight: 700;
+  }
+  input[type="number"] {
+    width: 72px;
+    height: 34px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+
+  .zone-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini-box {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .mini-box label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; }
+  .mini-box .num-wrap { justify-content: center; }
+  .mini-box input[type="number"] { width: 60px; height: 31px; font-size: 0.86rem; }
+  .mini-box .step-btn { width: 27px; height: 31px; font-size: 0.95rem; }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--primary);
+    color: #090d16;
+    border: none;
+    padding: 10px;
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: #26334d;
+    color: var(--text);
+    border: none;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-danger-sm {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  .chain-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .chain-val {
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .chain-val span { display: block; font-size: 0.65rem; color: var(--muted); }
+  .chain-val strong { font-size: 1rem; }
+
+  .dur-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  @media (max-width: 480px) {
+    .dur-row { grid-template-columns: repeat(3, 1fr); }
+  }
+  .dur-cell {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 7px 3px;
+    text-align: center;
+  }
+  .dur-cell.hi { border-color: var(--primary); background: rgba(56, 189, 248, 0.08); }
+  .dur-cell .dc-n { font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+  .dur-cell .dc-m { font-size: 1.1rem; font-weight: 900; margin: 2px 0; }
+  .dur-cell .dc-e { font-size: 0.62rem; color: #64748b; }
+
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .f-box label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  .f-box input, .f-box select, .f-box textarea {
+    width: 100%;
+    padding: 8px;
+    font-size: 0.84rem;
+  }
+  .f-box input, .f-box select { height: 36px; padding: 0 8px; }
+
+  .ev-card {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .ev-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(38, 51, 77, 0.7);
+  }
+  .badge-prod { background: rgba(56, 189, 248, 0.16); color: var(--primary); padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; font-weight: 700; }
+  .badge-water { background: rgba(245, 158, 11, 0.18); color: #fcd34d; padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; font-weight: 700; }
+  .badge-live { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; font-weight: 700; }
+
+  .steps-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    .steps-5 { grid-template-columns: repeat(3, 1fr); }
+  }
+  .s5-box {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 7px;
+    padding: 5px 2px;
+  }
+  .s5-box.done { border-color: rgba(148, 163, 184, 0.35); opacity: 0.75; }
+  .s5-box.now { border-color: var(--safe); background: rgba(16, 185, 129, 0.12); }
+  .s5-box .l1 { font-size: 0.63rem; color: var(--muted); }
+  .s5-box .l2 { font-size: 0.88rem; font-weight: 800; margin: 2px 0; }
+  .s5-box .l3 { font-size: 0.6rem; color: #64748b; }
+
+  .diag-item {
+    background: var(--input-bg);
+    border-right: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .diag-item.warn { border-right-color: var(--warn); }
+  .diag-item.danger { border-right-color: var(--danger); }
+  .diag-item.safe { border-right-color: var(--safe); }
+  .diag-item strong { display: block; margin-bottom: 2px; font-size: 0.83rem; }
+
+  .muted-empty { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>منظومة إدارة مجفف الجبس — V6</h1>
+    <small>حرارة الزونات + الكاتينة (102 م) + التتبع اللحظي + سجل الوردية</small>
+  </div>
+  <div class="live-clock-box">
+    <span>الساعة الآن</span>
+    <strong id="liveClock">--:--</strong>
+  </div>
+</header>
+
+<div class="nav-tabs">
+  <button type="button" id="nav-heat" class="nav-btn active" onclick="switchTab('heat')">1. الحرارة والخلطة</button>
+  <button type="button" id="nav-chain" class="nav-btn" onclick="switchTab('chain')">2. الكاتينة والتتبع</button>
+  <button type="button" id="nav-shift" class="nav-btn" onclick="switchTab('shift')">3. تشخيص والوردية</button>
+</div>
+
+<div id="pane-heat" class="tab-pane active">
+  <div class="type-tabs">
+    <button type="button" id="tab-std" class="type-btn active-std" onclick="setBoardType('std')">عادي (REG)</button>
+    <button type="button" id="tab-mr" class="type-btn" onclick="setBoardType('mr')">مقاوم رطوبة (MR)</button>
+    <button type="button" id="tab-fr" class="type-btn" onclick="setBoardType('fr')">مقاوم حريق (FR)</button>
+  </div>
+
+  <div class="dryer-map">
+    <div class="dryer-map-top">
+      <span>مسار المجفف (102 م) — ضبط وشعلة</span>
+      <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:0.7rem;" onclick="resetCurrentProfile()">ضبط الوضع</button>
+    </div>
+    <div class="zones-bar">
+      <div class="z-block safe">
+        <div class="zb-name">المدخل</div>
+        <div class="zb-len">14 متر</div>
+        <div class="zb-temp" style="color:var(--muted);">—</div>
+        <div class="zb-flame">تشكيل ودخول</div>
+        <div id="map-dur-in" class="zb-dur">~8 د</div>
+      </div>
+      <div id="zmap-1" class="z-block safe">
+        <div class="zb-name">زون 1</div>
+        <div class="zb-len">24 متر</div>
+        <div id="map-t1" class="zb-temp">175.4°</div>
+        <div id="map-f1" class="zb-flame">شعلة: ~240°</div>
+        <div id="map-dur-z1" class="zb-dur">~14 د</div>
+      </div>
+      <div id="zmap-2" class="z-block safe">
+        <div class="zb-name">زون 2</div>
+        <div class="zb-len">24 متر</div>
+        <div id="map-t2" class="zb-temp">158.4°</div>
+        <div id="map-f2" class="zb-flame">شعلة: ~199°</div>
+        <div id="map-dur-z2" class="zb-dur">~14 د</div>
+      </div>
+      <div id="zmap-3" class="z-block safe">
+        <div class="zb-name">زون 3</div>
+        <div class="zb-len">40 متر</div>
+        <div id="map-t3" class="zb-temp">105.2°</div>
+        <div id="map-f3" class="zb-flame">شعلة: ~125°</div>
+        <div id="map-dur-z3" class="zb-dur">~23 د</div>
+      </div>
+    </div>
+    <div id="livePositionStrip" class="active-events-banner">
+      أضف أحداث تغيير منتج أو زيادة مياه في تبويب «الكاتينة والتتبع» لمتابعة موقعها الحالي داخل المجفف تلقائياً.
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><span>إجمالي السوائل</span><strong id="total-liq">251.4 لتر/د</strong></div>
+    <div class="kpi"><span>الماء الحر للتبخير</span><strong id="free-water">183.5 كجم/د</strong></div>
+    <div class="kpi"><span>نسبة السوائل/الجبس</span><strong id="wg-ratio">77.4%</strong></div>
+  </div>
+
+  <div class="card">
+    <h2>الجبس وسرعة الخط <small>مرتبطة بحساب الكاتينة</small></h2>
+    <div class="input-row">
+      <label>كمية الجبس (Gypsum)<small>كجم / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('gypsum', -5)">-</button>
+        <input type="number" id="gypsum" value="325" step="1" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('gypsum', 5)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>سرعة الخط (Product Speed)<small>متر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('speed', -1)">-</button>
+        <input type="number" id="speed" value="42" step="0.5" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('speed', 1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>السوائل والإضافات الكيميائية <small>حسب وحدة الشاشة</small></h2>
+    <div class="input-row">
+      <label>المياه الرئيسية (Water)<small>لتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('waterMain', -2)">-</button>
+        <input type="number" id="waterMain" value="211.4" step="0.5" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('waterMain', 2)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>النشا (Starch)<small>لتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('starch', -0.5)">-</button>
+        <input type="number" id="starch" value="10.5" step="0.2" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('starch', 0.5)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>مياه الفوم (Foaming Water)<small>لتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('foamWater', -1)">-</button>
+        <input type="number" id="foamWater" value="21.0" step="0.5" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('foamWater', 1)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>الفوم (Foam 2)<small>مليلتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('foamMl', -10)">-</button>
+        <input type="number" id="foamMl" value="104.7" step="5" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('foamMl', 10)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>الملدن (Water Reducing)<small>مليلتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('wrMl', -100)">-</button>
+        <input type="number" id="wrMl" value="2072.8" step="50" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('wrMl', 100)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>الريتاردر (Retarder 1 + 2)<small>مليلتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('retMl', -200)">-</button>
+        <input type="number" id="retMl" value="5174" step="100" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('retMl', 200)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <label>السيليكون (Silicon)<small>مليلتر / دقيقة</small></label>
+      <div class="num-wrap">
+        <button type="button" class="step-btn" onclick="stepInput('silMl', -100)">-</button>
+        <input type="number" id="silMl" value="0" step="100" oninput="calcAll()">
+        <button type="button" class="step-btn" onclick="stepInput('silMl', 100)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>فتحات المبخرة وأمبير المراوح</h2>
+    <div style="margin-bottom:8px;">
+      <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:4px;">زون 1 (24 م)</div>
+      <div class="zone-grid-2">
+        <div class="mini-box">
+          <label>مبخرة (%)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('d1', -5)">-</button>
+            <input type="number" id="d1" value="90" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('d1', 5)">+</button>
+          </div>
+        </div>
+        <div class="mini-box">
+          <label>أمبير المراوح (A)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('a1', -2)">-</button>
+            <input type="number" id="a1" value="206.5" step="0.5" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('a1', 2)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:4px;">زون 2 (24 م)</div>
+      <div class="zone-grid-2">
+        <div class="mini-box">
+          <label>مبخرة (%)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('d2', -5)">-</button>
+            <input type="number" id="d2" value="75" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('d2', 5)">+</button>
+          </div>
+        </div>
+        <div class="mini-box">
+          <label>أمبير المراوح (A)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('a2', -2)">-</button>
+            <input type="number" id="a2" value="206.0" step="0.5" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('a2', 2)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:4px;">زون 3 (40 م)</div>
+      <div class="zone-grid-2">
+        <div class="mini-box">
+          <label>مبخرة (%)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('d3', -5)">-</button>
+            <input type="number" id="d3" value="35" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('d3', 5)">+</button>
+          </div>
+        </div>
+        <div class="mini-box">
+          <label>أمبير المراوح (A)</label>
+          <div class="num-wrap">
+            <button type="button" class="step-btn" onclick="stepInput('a3', -2)">-</button>
+            <input type="number" id="a3" value="149.0" step="0.5" oninput="calcAll()">
+            <button type="button" class="step-btn" onclick="stepInput('a3', 2)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pane-chain" class="tab-pane">
+  <div class="card">
+    <h2>سرعة الكاتينة وأزمنة المناطق <small>102 متر إجمالي</small></h2>
+    <div class="chain-banner">
+      <div>
+        <div style="font-size:0.82rem; font-weight:700;">سرعة الخط: <span id="speedMirror" style="color:var(--primary);">42</span> م/د</div>
+        <small style="font-size:0.69rem; color:var(--muted);">كاتينة = (السرعة ÷ 24) + 0.015 (12 طابق × صفين)</small>
+      </div>
+      <div class="chain-val">
+        <span>سرعة الكاتينة</span>
+        <strong id="chainSpeed">1.765</strong>
+      </div>
+    </div>
+
+    <div class="dur-row">
+      <div class="dur-cell">
+        <div class="dc-n">المدخل (14م)</div>
+        <div id="dur-in" class="dc-m">8</div>
+        <div id="ex-in" class="dc-e">7.93 د</div>
+      </div>
+      <div class="dur-cell">
+        <div class="dc-n">زون 1 (24م)</div>
+        <div id="dur-z1" class="dc-m">14</div>
+        <div id="ex-z1" class="dc-e">13.60 د</div>
+      </div>
+      <div class="dur-cell">
+        <div class="dc-n">زون 2 (24م)</div>
+        <div id="dur-z2" class="dc-m">14</div>
+        <div id="ex-z2" class="dc-e">13.60 د</div>
+      </div>
+      <div class="dur-cell">
+        <div class="dc-n">زون 3 (40م)</div>
+        <div id="dur-z3" class="dc-m">23</div>
+        <div id="ex-z3" class="dc-e">22.66 د</div>
+      </div>
+      <div class="dur-cell hi">
+        <div class="dc-n">الكامل (102م)</div>
+        <div id="dur-tot" class="dc-m" style="color:var(--primary);">58</div>
+        <div id="ex-tot" class="dc-e">57.79 د</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>إضافة حدث متكرر (تغيير منتج / زيادة مياه)</h2>
+    <div class="form-grid-2">
+      <div class="f-box">
+        <label>نوع الحدث</label>
+        <select id="evType">
+          <option value="prod">تغيير منتج</option>
+          <option value="water">زيادة مياه (منفصل)</option>
+        </select>
+      </div>
+      <div class="f-box">
+        <label>وقت التنفيذ</label>
+        <input type="time" id="evTime" value="13:00">
+      </div>
+      <div class="f-box" style="grid-column: span 2;">
+        <label>ملاحظة الحدث (مثال: تحويل لـ MR أو زيادة مياه +10 لتر)</label>
+        <input type="text" id="evNote" placeholder="اكتب ملاحظتك هنا...">
+      </div>
+    </div>
+    <button type="button" class="btn-primary" onclick="addEvent()">+ إضافة وتتبع على الخط</button>
+  </div>
+
+  <div class="card">
+    <h2>سجل التتبع اللحظي <small id="evCount">0 أحداث</small></h2>
+    <div id="eventsList"></div>
+  </div>
+</div>
+
+<div id="pane-shift" class="tab-pane">
+  <div class="card">
+    <h2>تشخيص الحالة التشغيلية الحالية</h2>
+    <div id="diagList"></div>
+  </div>
+
+  <div class="card">
+    <h2>ملاحظات وتسليم الوردية <small>محفوظ تلقائياً</small></h2>
+    <div class="f-box" style="margin-bottom:8px;">
+      <label>ملاحظات المشرف (حالة الورق، التكلس، الرطوبة، إنذارات الشاشة)</label>
+      <textarea id="shiftNotes" rows="3" placeholder="اكتب ملاحظات الوردية لتسليمها للوردية التالية..." oninput="saveState()"></textarea>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <button type="button" class="btn-secondary" onclick="exportShiftReport()">نسخ تقرير الوردية</button>
+      <button type="button" class="btn-danger-sm" onclick="clearAllSavedData()">مسح السجل بالكامل</button>
+    </div>
+    <div id="copyStatus" style="font-size:0.72rem; color:var(--safe); margin-top:6px;"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'gypsum_dryer_v6_state';
+
+  const PROFILES = {
+    std: {
+      gypsum: 325, speed: 42,
+      waterMain: 211.4, starch: 10.5, foamWater: 21.0,
+      foamMl: 104.7, wrMl: 2072.8, retMl: 5174, silMl: 0,
+      d1: 90, a1: 206.5,
+      d2: 75, a2: 206.0,
+      d3: 35, a3: 149.0
+    },
+    mr: {
+      gypsum: 342, speed: 42,
+      waterMain: 196.0, starch: 13.0, foamWater: 23.5,
+      foamMl: 118.0, wrMl: 4740.0, retMl: 3720, silMl: 1700,
+      d1: 90.1, a1: 259.0,
+      d2: 78.2, a2: 244.0,
+      d3: 34.7, a3: 150.0
+    },
+    fr: {
+      gypsum: 310, speed: 35,
+      waterMain: 178.0, starch: 17.5, foamWater: 16.0,
+      foamMl: 85.0, wrMl: 2700.0, retMl: 3000, silMl: 0,
+      d1: 90.1, a1: 263.0,
+      d2: 78.1, a2: 252.0,
+      d3: 34.7, a3: 154.0
+    }
+  };
+
+  let state = {
+    boardType: 'std',
+    inputs: Object.assign({}, PROFILES.std),
+    events: [
+      { id: 1, type: 'prod', time: '13:00', note: 'تغيير منتج الساعة 1:00' }
+    ],
+    shiftNotes: ''
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.boardType) state.boardType = parsed.boardType;
+        if (parsed.inputs) state.inputs = Object.assign({}, PROFILES.std, parsed.inputs);
+        if (Array.isArray(parsed.events)) state.events = parsed.events;
+        if (typeof parsed.shiftNotes === 'string') state.shiftNotes = parsed.shiftNotes;
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    readInputsToState();
+    const notesEl = document.getElementById('shiftNotes');
+    if (notesEl) state.shiftNotes = notesEl.value;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function writeStateToInputs() {
+    Object.keys(state.inputs).forEach(function(k) {
+      const el = document.getElementById(k);
+      if (el) el.value = state.inputs[k];
+    });
+    const notesEl = document.getElementById('shiftNotes');
+    if (notesEl) notesEl.value = state.shiftNotes || '';
+    updateTypeTabStyles();
+  }
+
+  function readInputsToState() {
+    Object.keys(PROFILES.std).forEach(function(k) {
+      const el = document.getElementById(k);
+      if (el) state.inputs[k] = parseFloat(el.value) || 0;
+    });
+  }
+
+  function updateTypeTabStyles() {
+    document.getElementById('tab-std').className = 'type-btn' + (state.boardType === 'std' ? ' active-std' : '');
+    document.getElementById('tab-mr').className = 'type-btn' + (state.boardType === 'mr' ? ' active-mr' : '');
+    document.getElementById('tab-fr').className = 'type-btn' + (state.boardType === 'fr' ? ' active-fr' : '');
+  }
+
+  window.switchTab = function(tabName) {
+    ['heat', 'chain', 'shift'].forEach(function(t) {
+      document.getElementById('nav-' + t).classList.toggle('active', t === tabName);
+      document.getElementById('pane-' + t).classList.toggle('active', t === tabName);
+    });
+  };
+
+  window.setBoardType = function(type) {
+    state.boardType = type;
+    state.inputs = Object.assign({}, PROFILES[type]);
+    writeStateToInputs();
+    calcAll();
+  };
+
+  window.resetCurrentProfile = function() {
+    state.inputs = Object.assign({}, PROFILES[state.boardType]);
+    writeStateToInputs();
+    calcAll();
+  };
+
+  window.stepInput = function(id, delta) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cur = parseFloat(el.value) || 0;
+    el.value = Math.max(0, +(cur + delta).toFixed(2));
+    calcAll();
+  };
+
+  function getDurations(speed) {
+    const v = Math.max(1, parseFloat(speed) || 42);
+    const chain = (v / 24) + 0.015;
+    const tIn = 14 / chain;
+    const tZ1 = 24 / chain;
+    const tZ2 = 24 / chain;
+    const tZ3 = 40 / chain;
+    const tTot = 102 / chain;
+
+    return {
+      chain: chain,
+      exact: { in: tIn, z1: tZ1, z2: tZ2, z3: tZ3, tot: tTot },
+      rounded: {
+        in: Math.round(tIn),
+        z1: Math.round(tZ1),
+        z2: Math.round(tZ2),
+        z3: Math.round(tZ3),
+        tot: Math.round(tTot)
+      }
+    };
+  }
+
+  function parseTimeToMins(timeStr) {
+    const parts = (timeStr || '00:00').split(':');
+    return ((parseInt(parts[0], 10) || 0) * 60) + (parseInt(parts[1], 10) || 0);
+  }
+
+  function addMinutesToClock(timeStr, minsToAdd) {
+    const base = parseTimeToMins(timeStr);
+    let total = (base + Math.round(minsToAdd)) % (24 * 60);
+    if (total < 0) total += 24 * 60;
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  function getNowMinutesOfDay() {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  }
+
+  function getEventStageStatus(evTimeStr, durRounded) {
+    const nowMins = getNowMinutesOfDay();
+    const startMins = parseTimeToMins(evTimeStr);
+    let diff = nowMins - startMins;
+    if (diff < -12 * 60) diff += 24 * 60;
+
+    const oZ1 = durRounded.in;
+    const oZ2 = oZ1 + durRounded.z1;
+    const oZ3 = oZ2 + durRounded.z2;
+    const oOut = durRounded.tot;
+
+    if (diff < 0) return { stageIndex: -1, label: 'يبدأ بعد ' + Math.abs(diff) + ' د', active: false };
+    if (diff < oZ1) return { stageIndex: 0, label: 'داخل المدخل (14م)', active: true };
+    if (diff < oZ2) return { stageIndex: 1, label: 'داخل زون 1 (24م)', active: true };
+    if (diff < oZ3) return { stageIndex: 2, label: 'داخل زون 2 (24م)', active: true };
+    if (diff < oOut) return { stageIndex: 3, label: 'داخل زون 3 (40م)', active: true };
+    return { stageIndex: 4, label: 'خرج من الدراير (102م)', active: false };
+  }
+
+  window.addEvent = function() {
+    const type = document.getElementById('evType').value;
+    const time = document.getElementById('evTime').value || '13:00';
+    const note = document.getElementById('evNote').value.trim();
+    state.events.unshift({
+      id: Date.now(),
+      type: type,
+      time: time,
+      note: note || (type === 'prod' ? 'تغيير منتج' : 'زيادة مياه')
+    });
+    document.getElementById('evNote').value = '';
+    calcAll();
+  };
+
+  window.removeEvent = function(id) {
+    state.events = state.events.filter(function(e) { return e.id !== id; });
+    calcAll();
+  };
+
+  window.clearAllSavedData = function() {
+    state.events = [];
+    state.shiftNotes = '';
+    document.getElementById('shiftNotes').value = '';
+    calcAll();
+  };
+
+  window.exportShiftReport = function() {
+    readInputsToState();
+    const inp = state.inputs;
+    const d = getDurations(inp.speed);
+    const t1 = document.getElementById('map-t1').textContent;
+    const t2 = document.getElementById('map-t2').textContent;
+    const t3 = document.getElementById('map-t3').textContent;
+    const notes = document.getElementById('shiftNotes').value.trim();
+
+    const lines = [
+      'تقرير وردية مجفف الجبس (' + state.boardType.toUpperCase() + ')',
+      'الجبس: ' + inp.gypsum + ' كجم/د | السرعة: ' + inp.speed + ' م/د | الكاتينة: ' + d.chain.toFixed(3),
+      'ضبط الحرارة: Z1=' + t1 + ' | Z2=' + t2 + ' | Z3=' + t3,
+      'زمن الدراير الكامل (102م): ~' + d.rounded.tot + ' دقيقة'
+    ];
+    if (notes) lines.push('ملاحظات: ' + notes);
+    const txt = lines.join('
+');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() {
+        document.getElementById('copyStatus').textContent = 'تم نسخ تقرير الوردية للحافظة.';
+      }).catch(function() {
+        document.getElementById('copyStatus').textContent = txt;
+      });
+    } else {
+      document.getElementById('copyStatus').textContent = txt;
+    }
+  };
+
+  function setZoneMapStyle(zNum, val, minS, maxS) {
+    const el = document.getElementById('zmap-' + zNum);
+    el.classList.remove('safe', 'warn', 'danger');
+    if (val > maxS) el.classList.add('danger');
+    else if (val < minS) el.classList.add('warn');
+    else el.classList.add('safe');
+  }
+
+  window.calcAll = function() {
+    readInputsToState();
+    const inp = state.inputs;
+
+    const g = inp.gypsum;
+    const s = inp.speed;
+    const waterMain = inp.waterMain;
+    const starch = inp.starch;
+    const foamWater = inp.foamWater;
+    const foamL = inp.foamMl / 1000;
+    const wrL = inp.wrMl / 1000;
+    const retL = inp.retMl / 1000;
+    const silL = inp.silMl / 1000;
+
+    const totalLiquids = waterMain + starch + foamWater + foamL + wrL + retL + silL;
+    const effectiveWater = waterMain + (starch * 0.90) + foamWater + foamL + (wrL * 0.60) + (retL * 0.95) + (silL * 0.50);
+    const boundWater = g * 0.9 * 0.209;
+    const freeWater = Math.max(0, effectiveWater - boundWater);
+
+    document.getElementById('total-liq').textContent = totalLiquids.toFixed(1) + ' لتر/د';
+    document.getElementById('free-water').textContent = freeWater.toFixed(1) + ' كجم/د';
+    document.getElementById('wg-ratio').textContent = g > 0 ? ((totalLiquids / g) * 100).toFixed(1) + '%' : '0%';
+
+    let t1, t2, t3, f1, f2, f3;
+    if (state.boardType === 'mr') {
+      const baseFW_MR = (196.0 + 13.0*0.9 + 23.5 + 0.118 + 4.74*0.6 + 3.72*0.95 + 1.7*0.5) - (342 * 0.9 * 0.209);
+      t1 = 175.0 + (freeWater - baseFW_MR) * 0.55 + (s - 42) * 1.30 + (inp.d1 - 90.1) * 0.25 - (inp.a1 - 259.0) * 0.20;
+      t2 = 161.4 + (freeWater - baseFW_MR) * 0.50 + (s - 42) * 1.15 + (inp.d2 - 78.2) * 0.20 - (inp.a2 - 244.0) * 0.20;
+      t3 = 99.2  + (freeWater - baseFW_MR) * 0.25 + (s - 42) * 0.60 + (inp.d3 - 34.7) * 0.15 - (inp.a3 - 150.0) * 0.15;
+      f1 = t1 + 65.0; f2 = t2 + 37.6; f3 = t3 + 15.8;
+      setZoneMapStyle(1, t1, 162, 188);
+      setZoneMapStyle(2, t2, 148, 174);
+      setZoneMapStyle(3, t3, 90, 112);
+    } else if (state.boardType === 'fr') {
+      const baseFW_FR = (178.0 + 17.5*0.9 + 16.0 + 0.085 + 2.7*0.6 + 3.0*0.95) - (310 * 0.9 * 0.209);
+      t1 = 163.3 + (freeWater - baseFW_FR) * 0.55 + (s - 35) * 1.35 + (inp.d1 - 90.1) * 0.25 - (inp.a1 - 263.0) * 0.20;
+      t2 = 151.4 + (freeWater - baseFW_FR) * 0.50 + (s - 35) * 1.20 + (inp.d2 - 78.1) * 0.20 - (inp.a2 - 252.0) * 0.20;
+      t3 = 92.7  + (freeWater - baseFW_FR) * 0.25 + (s - 35) * 0.65 + (inp.d3 - 34.7) * 0.15 - (inp.a3 - 154.0) * 0.15;
+      f1 = t1 + 59.7; f2 = t2 + 30.6; f3 = t3 + 16.3;
+      setZoneMapStyle(1, t1, 152, 182);
+      setZoneMapStyle(2, t2, 140, 168);
+      setZoneMapStyle(3, t3, 84, 106);
+    } else {
+      const baseFW_STD = (211.4 + 10.5*0.9 + 21.0 + 0.1047 + 2.0728*0.6 + 5.174*0.95) - (325 * 0.9 * 0.209);
+      t1 = 175.4 + (freeWater - baseFW_STD) * 0.65 + (s - 42) * 1.40 + (inp.d1 - 90) * 0.25 - (inp.a1 - 206.5) * 0.22;
+      t2 = 158.4 + (freeWater - baseFW_STD) * 0.55 + (s - 42) * 1.20 + (inp.d2 - 75) * 0.20 - (inp.a2 - 206.0) * 0.20;
+      t3 = 105.2 + (freeWater - baseFW_STD) * 0.25 + (s - 42) * 0.65 + (inp.d3 - 35) * 0.15 - (inp.a3 - 149.0) * 0.15;
+      f1 = t1 + 64.6; f2 = t2 + 40.6; f3 = t3 + 19.8;
+      setZoneMapStyle(1, t1, 162, 192);
+      setZoneMapStyle(2, t2, 145, 174);
+      setZoneMapStyle(3, t3, 96, 118);
+    }
+
+    document.getElementById('map-t1').textContent = t1.toFixed(1) + '°';
+    document.getElementById('map-t2').textContent = t2.toFixed(1) + '°';
+    document.getElementById('map-t3').textContent = t3.toFixed(1) + '°';
+    document.getElementById('map-f1').textContent = 'شعلة: ~' + Math.round(f1) + '°';
+    document.getElementById('map-f2').textContent = 'شعلة: ~' + Math.round(f2) + '°';
+    document.getElementById('map-f3').textContent = 'شعلة: ~' + Math.round(f3) + '°';
+
+    const dRes = getDurations(s);
+    document.getElementById('speedMirror').textContent = s;
+    document.getElementById('chainSpeed').textContent = dRes.chain.toFixed(3);
+
+    document.getElementById('dur-in').textContent = dRes.rounded.in;
+    document.getElementById('dur-z1').textContent = dRes.rounded.z1;
+    document.getElementById('dur-z2').textContent = dRes.rounded.z2;
+    document.getElementById('dur-z3').textContent = dRes.rounded.z3;
+    document.getElementById('dur-tot').textContent = dRes.rounded.tot;
+
+    document.getElementById('ex-in').textContent = dRes.exact.in.toFixed(2) + ' د';
+    document.getElementById('ex-z1').textContent = dRes.exact.z1.toFixed(2) + ' د';
+    document.getElementById('ex-z2').textContent = dRes.exact.z2.toFixed(2) + ' د';
+    document.getElementById('ex-z3').textContent = dRes.exact.z3.toFixed(2) + ' د';
+    document.getElementById('ex-tot').textContent = dRes.exact.tot.toFixed(2) + ' د';
+
+    document.getElementById('map-dur-in').textContent = '~' + dRes.rounded.in + ' د';
+    document.getElementById('map-dur-z1').textContent = '~' + dRes.rounded.z1 + ' د';
+    document.getElementById('map-dur-z2').textContent = '~' + dRes.rounded.z2 + ' د';
+    document.getElementById('map-dur-z3').textContent = '~' + dRes.rounded.z3 + ' د';
+
+    renderEvents(dRes.rounded);
+    renderDiagnostics(inp, freeWater, t1, t2, t3, dRes.rounded.tot);
+    saveState();
+  };
+
+  function renderEvents(d) {
+    const listEl = document.getElementById('eventsList');
+    const countEl = document.getElementById('evCount');
+    const bannerEl = document.getElementById('livePositionStrip');
+
+    countEl.textContent = state.events.length + (state.events.length === 1 ? ' حدث' : ' أحداث');
+
+    if (state.events.length === 0) {
+      listEl.innerHTML = '<div class="muted-empty">لا توجد أحداث مسجلة حالياً. أضف وقت تغيير منتج أو زيادة مياه.</div>';
+      bannerEl.innerHTML = 'أضف أحداث تغيير منتج أو زيادة مياه لمتابعة موقعها الحالي داخل المجفف.';
+      return;
+    }
+
+    const offIn = 0;
+    const offZ1 = d.in;
+    const offZ2 = d.in + d.z1;
+    const offZ3 = d.in + d.z1 + d.z2;
+    const offOut = d.tot;
+    const activeChips = [];
+
+    listEl.innerHTML = state.events.map(function(ev) {
+      const st = getEventStageStatus(ev.time, d);
+      const badge = ev.type === 'prod'
+        ? '<span class="badge-prod">تغيير منتج</span>'
+        : '<span class="badge-water">زيادة مياه (منفصل)</span>';
+      const liveBadge = st.active
+        ? '<span class="badge-live">' + st.label + '</span>'
+        : '<span style="font-size:0.68rem; color:var(--muted);">' + st.label + '</span>';
+
+      if (st.active) {
+        activeChips.push('<span class="ev-chip ' + (ev.type === 'water' ? 'water-chip' : '') + '">' + ev.note + ': <strong>' + st.label + '</strong></span>');
+      }
+
+      const times = [
+        { lbl: 'دخول المدخل', clk: addMinutesToClock(ev.time, offIn), off: '0 د' },
+        { lbl: 'دخول زون 1', clk: addMinutesToClock(ev.time, offZ1), off: '+' + offZ1 + ' د' },
+        { lbl: 'دخول زون 2', clk: addMinutesToClock(ev.time, offZ2), off: '+' + offZ2 + ' د' },
+        { lbl: 'دخول زون 3', clk: addMinutesToClock(ev.time, offZ3), off: '+' + offZ3 + ' د' },
+        { lbl: 'خروج (102م)', clk: addMinutesToClock(ev.time, offOut), off: '+' + offOut + ' د' }
+      ];
+
+      return '<div class="ev-card">' +
+        '<div class="ev-head">' +
+          '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">' +
+            badge +
+            '<strong style="font-size:0.84rem;">' + ev.note + '</strong>' +
+            liveBadge +
+          '</div>' +
+          '<button type="button" class="btn-danger-sm" onclick="removeEvent(' + ev.id + ')">حذف</button>' +
+        '</div>' +
+        '<div class="steps-5">' +
+          times.map(function(tm, idx) {
+            let cls = 's5-box';
+            if (st.stageIndex > idx) cls += ' done';
+            else if (st.stageIndex === idx) cls += ' now';
+            return '<div class="' + cls + '">' +
+              '<div class="l1">' + tm.lbl + '</div>' +
+              '<div class="l2">' + tm.clk + '</div>' +
+              '<div class="l3">' + tm.off + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    if (activeChips.length > 0) {
+      bannerEl.innerHTML = '<strong style="color:var(--safe);">داخل المجفف الآن:</strong> ' + activeChips.join('');
+    } else {
+      bannerEl.innerHTML = 'لا توجد أحداث نشطة داخل الـ 102 متر في هذه اللحظة (إجمالي زمن البقاء الحالي: <strong>~' + d.tot + ' دقيقة</strong>).';
+    }
+  }
+
+  function renderDiagnostics(inp, freeWater, t1, t2, t3, totMins) {
+    const diagEl = document.getElementById('diagList');
+    const items = [];
+
+    if (Math.abs(inp.a1 - inp.a2) > 35 && state.boardType === 'std') {
+      items.push({
+        cls: 'warn',
+        title: 'تباين ملحوظ في أمبير المراوح بين زون 1 وزون 2',
+        body: 'راجع توازن دفع الهواء وحالة السيور والبكرات لضمان انتظام التجفيف.'
+      });
+    }
+
+    if (t3 > 112) {
+      items.push({
+        cls: 'danger',
+        title: 'تنبيه ارتفاع حرارة زون 3 (' + t3.toFixed(1) + '°) — خطر تكلس أو لسع حواف',
+        body: 'زون 3 (40 متر) هو المرحلة النهائية؛ ارتفاع الحرارة هنا بعد جفاف الماء الحر قد يسبب تكلساً أو هشاشة.'
+      });
+    }
+
+    if (freeWater > 205) {
+      items.push({
+        cls: 'warn',
+        title: 'حمل ماء حر مرتفع (' + freeWater.toFixed(1) + ' كجم/د) — راقب رطوبة قلب اللوح',
+        body: 'زمن البقاء الكامل للـ 102 متر هو ~' + totMins + ' دقيقة؛ تأكد من كفاية الحرارة في زون 2 أو خفض السرعة إذا ظهرت رطوبة.'
+      });
+    }
+
+    if (inp.silMl > 0 && t1 > 182) {
+      items.push({
+        cls: 'warn',
+        title: 'وجود سيليكون مع حرارة زون 1 مرتفعة نسبياً',
+        body: 'السيليكون يبطئ نفاذية البخار؛ راقب السطح والورق لتجنب أي انتفاخ أو انفصال موضعي.'
+      });
+    }
+
+    if (items.length === 0) {
+      items.push({
+        cls: 'safe',
+        title: 'القراءات ضمن النطاق التشغيلي المتوازن',
+        body: 'ضبط الحرارة (' + t1.toFixed(1) + '° / ' + t2.toFixed(1) + '° / ' + t3.toFixed(1) + '°) وسرعة الكاتينة (' + ((inp.speed/24)+0.015).toFixed(3) + ') متناسقان مع زمن بقاء ~' + totMins + ' دقيقة.'
+      });
+    }
+
+    diagEl.innerHTML = items.map(function(it) {
+      return '<div class="diag-item ' + it.cls + '"><strong>' + it.title + '</strong><span>' + it.body + '</span></div>';
+    }).join('');
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('liveClock').textContent = hh + ':' + mm;
+  }
+
+  loadState();
+  writeStateToInputs();
+  calcAll();
+  updateClock();
+  setInterval(updateClock, 15000);
+  setInterval(function() { renderEvents(getDurations(state.inputs.speed).rounded); }, 30000);
+})();
+</script>
+</body>
+</html>
